@@ -190,6 +190,7 @@
   "Bookmarks.Manage.Empty": "There are no bookmarks here. Drag folders from File Explorer to this place or add them with +",
   "Bookmarks.Manage.Hint": "Drag or Alt+Up/Down: move   Double-click: open   F2: edit   Del: delete",
   "Bookmarks.NewFolder": "New folder",
+  "Bookmarks.RenameFolder": "Rename folder",
   "Bookmarks.DeleteFolder": "Delete folder",
   "Bookmarks.DeleteFolder.Question": "Delete the folder \"{0}\" with all subfolders and bookmarks ({1})? The folders on the disk are kept.",
   "Bookmarks.DeleteMany.Question": "Delete {0} bookmarks? The folders themselves are kept.",
