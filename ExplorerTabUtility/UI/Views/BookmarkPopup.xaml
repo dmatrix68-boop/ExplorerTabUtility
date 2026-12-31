@@ -126,6 +126,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Border Background="{DynamicResource ControlBackgroundBrush}"
@@ -180,6 +181,16 @@
                         Width="36" Height="Auto"
                         Click="BtnImport_Click">
                     <TextBlock Text="&#xE118;" />
+                </Button>
+                <Button x:Name="BtnManage"
+                        Grid.Column="3"
+                        Style="{StaticResource IconButtonStyle}"
+                        ToolTip="{DynamicResource Bookmarks.Manage}"
+                        AutomationProperties.Name="{DynamicResource Bookmarks.Manage}"
+                        Focusable="False"
+                        Width="36" Height="Auto"
+                        Click="BtnManage_Click">
+                    <TextBlock Text="&#xE8F1;" />
                 </Button>
             </Grid>
 

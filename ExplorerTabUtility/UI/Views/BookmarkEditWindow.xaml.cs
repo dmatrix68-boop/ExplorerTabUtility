@@ -48,7 +48,7 @@ public partial class BookmarkEditWindow : Window
     public static Bookmark? ShowDialog(Bookmark bookmark, Window owner) =>
         ShowDialog(bookmark.Name, bookmark.Location, owner, bookmark);
 
-    public static Bookmark? ShowDialog(string name, string location, Window? owner, Bookmark? old = null)
+    public static Bookmark? ShowDialog(string name, string location, Window? owner, Bookmark? old = null, string? folder = null)
     {
         if (_current != null)
         {
@@ -59,7 +59,7 @@ public partial class BookmarkEditWindow : Window
         try
         {
             old ??= BookmarkPopup.Store.FindByLocation(location);
-            _current = new BookmarkEditWindow(old?.Name ?? name, location, old?.Folder ?? _lastFolder, old) { Owner = owner };
+            _current = new BookmarkEditWindow(old?.Name ?? name, location, old?.Folder ?? folder ?? _lastFolder, old) { Owner = owner };
             _current.Loaded += (sender, _) => Activate((Window)sender);
             _current.ShowDialog();
             return _current.Saved;
