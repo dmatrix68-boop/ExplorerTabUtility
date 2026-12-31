@@ -13,6 +13,7 @@ public enum HotKeyAction
     OpenTabSet,
     TabSearch,
     BookmarkSearch,
+    BookmarkBar,
     BookmarkSave,
     NavigateBack,
     NavigateUp,

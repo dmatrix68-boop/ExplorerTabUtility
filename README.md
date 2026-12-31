@@ -146,6 +146,10 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
   - SHIFT key: Open it in a new window
   - F2: Edit it
   - Del: Delete it
+- Show the bookmarks as a bar at the top of the screen with a hotkey (`BookmarkBar`):
+  - It appears on the screen with the mouse, folders open as menus. What does not fit is in the menu at the end
+  - Click with the mouse, or use the arrow keys and Enter. CTRL and SHIFT work as above
+  - It closes after a choice, with Esc, with the same hotkey (if its scope is Global) or if another window is used
 - The buttons next to the search box add the current folder, import bookmarks from a file and open the bookmark manager
 - The bookmark manager shows the folders as a tree:
   - Drag bookmarks and folders to move them into a folder or between others, several bookmarks at once with CTRL or SHIFT. ALT + up/down moves them too
@@ -259,6 +263,7 @@ Each profile contains the following settings:
      - `OpenTabSet`: Open all folders of a tab set, in the current or in a new window (toggle `Tab` option)
      - `TabSearch`: Open the tab search/switcher popup
      - `BookmarkSearch`: Open the bookmarks
+     - `BookmarkBar`: Show the bookmarks at the top of the screen
      - `BookmarkSave`: Save the folder of the current tab as a bookmark
      - `NavigateBack`: Navigate back in the current tab
      - `NavigateForward`: Navigate forward in the current tab
