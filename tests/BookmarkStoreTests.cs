@@ -1,0 +1,110 @@
+using System;
+using System.IO;
+using System.Linq;
+using ExplorerTabUtility.Helpers;
+
+static class BookmarkStoreTests
+{
+    // As exported by w4po/ExplorerTabUtility#131
+    private const string ExportedTree = """
+        {"Items":[
+          {"$type":"Folder","Items":[
+            {"$type":"Bookmark","Location":"C:\\Work","Id":"11111111-0000-0000-0000-000000000000","Name":"Work"},
+            {"$type":"Folder","Items":[
+              {"$type":"Bookmark","Location":"D:\\Müller","Id":"22222222-0000-0000-0000-000000000000","Name":"Müller"},
+              {"$type":"Folder","Items":[],"Id":"33333333-0000-0000-0000-000000000000","Name":"Empty"}
+            ],"Id":"44444444-0000-0000-0000-000000000000","Name":"A/B"}
+          ],"Id":"00000000-0000-0000-0000-000000000001","Name":"Bookmark bar"},
+          {"$type":"Folder","Items":[
+            {"$type":"Bookmark","Location":"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}","Id":"55555555-0000-0000-0000-000000000000","Name":"This PC"}
+          ],"Id":"00000000-0000-0000-0000-000000000002","Name":"Other bookmarks"}
+        ],"Id":"00000000-0000-0000-0000-000000000000","Name":""}
+        """;
+
+    public static void Run()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "EtuBookmarkTests-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(folder, "sub", "bookmarks.json");
+        try
+        {
+            RunIn(path);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static void RunIn(string path)
+    {
+        var store = new BookmarkStore(path);
+        Check(store.Items.Count == 0 && !File.Exists(path), "missing file is an empty list");
+
+        var work = store.Save(new Bookmark(" Work ", @"C:\Work", @" Office \ Projects/ "));
+        store.Save(new Bookmark("Umlaute äöü 书签", @"C:\Müller", "office/projects"));
+        store.Save(new Bookmark("Downloads", @"C:\Users\Me\Downloads"));
+        Check(work.Name == "Work" && work.Folder == "Office/Projects", "name and folder are cleaned up");
+        Check(store.GetFolders().SequenceEqual(["Office/Projects"]), "folders ignore case");
+        Check(new BookmarkStore(path).Items.Select(b => (b.Name, b.Location, b.Folder))
+            .SequenceEqual(store.Items.Select(b => (b.Name, b.Location, b.Folder))), "saved bookmarks are read again");
+
+        Check(store.Search("proj MÜLL").Single().Location == @"C:\Müller", "search finds all words in any field");
+        Check(store.Search("").First().Name == "Downloads", "bookmarks without folder come first");
+        Check(store.Search("nothing").Count == 0 && store.FindByLocation(@"c:\work\") == work, "search without match, location ignores case");
+
+        var renamed = store.Save(new Bookmark("Job", work.Location, "OFFICE"), work);
+        Check(store.Items.Count == 3 && store.Items[0] == renamed && renamed.Folder == "OFFICE", "editing replaces the bookmark");
+        store.Delete(renamed);
+        Check(new BookmarkStore(path).Items.Count == 2, "deleting is saved");
+
+        // Import
+        var imported = BookmarkStore.Parse(ExportedTree);
+        Check(imported.Select(b => $"{b.Folder}|{b.Name}").SequenceEqual(["|Work", "A-B|Müller", "Other bookmarks|This PC"]), "exported tree is read");
+        var stored = BookmarkStore.Parse($$"""{"Bookmarks":[{{ExportedTree}}],"LastSaveFolders":[],"LastSaveFolderId":"00000000-0000-0000-0000-000000000000"}""");
+        Check(stored.Count == 3, "stored tree is read");
+        Check(store.Import(ExportedTree) == 3 && store.Import(ExportedTree) == 0, "importing twice adds nothing");
+        Check(store.Import(File.ReadAllText(path)) == 0, "own format can be imported");
+        foreach (var wrong in new[] { "", "{", "null", "5", "{}", "[1]", """{"Language":"de"}""", "[{\"Name\":\"x\"}]" })
+        {
+            CheckThrows<FormatException>(() => store.Import(wrong), $"'{wrong}' is rejected");
+        }
+        Check(new BookmarkStore(path).Items.Count == 5, "rejected files change nothing");
+
+        // A damaged file must not cost bookmarks
+        store.Save(new Bookmark("Last", @"C:\Last"));
+        foreach (var damaged in new[] { "", "\0\0\0\0", "[{\"Name\":" })
+        {
+            File.WriteAllText(path, damaged);
+            Check(new BookmarkStore(path).Items.Count == 5, "damaged file: backup is used");
+        }
+        Check(Directory.GetFiles(Path.GetDirectoryName(path), "*.corrupt-*").Length > 0, "damaged file is kept");
+        new BookmarkStore(path).Save(new Bookmark("New", @"C:\New"));
+        Check(new BookmarkStore(path).Items.Count == 6 && BookmarkStore.Parse(File.ReadAllText(path + ".bak")).Count == 5,
+            "saving after a damage keeps the good backup");
+
+        // Neither may a file that cannot be used at the moment
+        store = new BookmarkStore(path);
+        Check(store.Items.Count == 6, "file is readable again");
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            CheckThrows<IOException>(() => _ = new BookmarkStore(path).Items, "locked file is reported, not treated as empty");
+            CheckThrows<IOException>(() => store.Save(new Bookmark("Lost", @"C:\Lost")), "failed saving is reported");
+            Check(store.Items.Count == 6, "failed saving changes nothing");
+        }
+        store.Save(new Bookmark("Seven", @"C:\Seven"));
+        Check(new BookmarkStore(path).Items.Count == 7, "saving works again afterwards");
+        Console.WriteLine("PASS: bookmark storage, search, import and recovery");
+    }
+
+    private static void Check(bool condition, string name)
+    {
+        if (!condition) throw new Exception("FAIL: " + name);
+    }
+
+    private static void CheckThrows<T>(Action action, string name) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new Exception("FAIL: " + name);
+    }
+}
