@@ -146,7 +146,11 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
   - SHIFT key: Open it in a new window
   - F2: Edit it
   - Del: Delete it
-- The buttons next to the search box add the current folder and import bookmarks from a file
+- The buttons next to the search box add the current folder, import bookmarks from a file and open the bookmark manager
+- The bookmark manager shows the folders as a tree:
+  - Drag bookmarks and folders to move them, several bookmarks at once with CTRL or SHIFT
+  - Drag folders from File Explorer to the tree or the list to add them
+  - Double-click or Enter opens a bookmark, F2 edits a bookmark or renames a folder, Del deletes it
 - Bookmarks are stored in `%APPDATA%\ExplorerTabUtility\FolderBookmarks.json`. A copy of this file can be imported on another PC, and so can the bookmarks of the build from [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131) (`Bookmarks.json`)
 
 There are no default hotkeys, add them on the shortcuts page.
@@ -463,7 +467,7 @@ This project makes use of the following excellent open-source packages:
 
 Special thanks to the maintainers of these packages for their excellent work!
 
-The Simplified Chinese translation is based on the work of [@NeedJustWord](https://github.com/NeedJustWord) in [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131). Thank you!
+The Simplified Chinese translation is based on the work of [@NeedJustWord](https://github.com/NeedJustWord) in [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131). The bookmarks are based on the idea in the same pull request. Thank you!
 
 ## Code Signing
 <table>

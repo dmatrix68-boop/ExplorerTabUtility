@@ -13,7 +13,7 @@ using Keyboard = System.Windows.Input.Keyboard;
 namespace ExplorerTabUtility.UI.Views;
 
 // ReSharper disable once RedundantExtendsListEntry
-/// <summary>Finds, opens and manages the bookmarks.</summary>
+/// <summary>Finds and opens the bookmarks.</summary>
 public partial class BookmarkPopup : Window
 {
     private static readonly string DataFolder = Path.Combine(
@@ -98,7 +98,7 @@ public partial class BookmarkPopup : Window
         _ = OpenAsync(_explorerWatcher, _windowHandle, bookmark.Location, modifiers);
     }
 
-    private static async Task OpenAsync(ExplorerWatcher explorerWatcher, nint windowHandle, string location, ModifierKeys modifiers)
+    internal static async Task OpenAsync(ExplorerWatcher explorerWatcher, nint windowHandle, string location, ModifierKeys modifiers)
     {
         // Off the UI thread, looking for a folder on a missing network drive takes a while
         if (await Task.Run(() => IsMissing(location)))
@@ -148,19 +148,32 @@ public partial class BookmarkPopup : Window
 
     private void BtnImport_Click(object sender, RoutedEventArgs e) => RunDialog(() =>
     {
+        if (!Import(this)) return;
+        SearchBox.Text = "";
+        UpdateList();
+    });
+
+    private void BtnManage_Click(object sender, RoutedEventArgs e)
+    {
+        CloseWindow();
+        BookmarkManagerWindow.Open(_explorerWatcher);
+    }
+
+    /// <returns>Whether a file was imported</returns>
+    internal static bool Import(Window owner)
+    {
         var dialog = new OpenFileDialog
         {
             Title = Localizer.Get("Bookmarks.Import"),
             Filter = $"{Localizer.Get("Dialog.JsonFiles")} (*.json)|*.json|{Localizer.Get("Dialog.AllFiles")}|*.*"
         };
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog(owner) != true) return false;
 
         var count = Store.Import(File.ReadAllText(dialog.FileName));
-        SearchBox.Text = "";
-        UpdateList();
-        CustomMessageBox.Show(this, Localizer.Format("Bookmarks.Import.Done", count),
+        CustomMessageBox.Show(owner, Localizer.Format("Bookmarks.Import.Done", count),
             Localizer.Get("Bookmarks.Import"), icon: MessageBoxImage.Information);
-    });
+        return true;
+    }
 
     /// <summary>The popup closes when it loses the focus, but not to its own dialogs.</summary>
     private void RunDialog(Action action)
