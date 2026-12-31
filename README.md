@@ -188,7 +188,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 <details>
 <summary>⚙️ Preferences</summary>
 
-- **Language**: *Automatic* uses the language of Windows. Included are English and German, the app switches without a restart. See [Translations](#-translations) for other languages
+- **Language**: *Automatic* uses the language of Windows. Included are English, German and Simplified Chinese, the app switches without a restart. See [Translations](#-translations) for other languages
 - **Theme**: *Light*, *Dark* or *Automatic* (app mode of Windows, also when it changes while the app is running)
 - **Auto update**: Automatically check for updates on startup to ensure you're always using the latest version
 - **I have theme issues**: Use an alternative window hiding method that preserves your custom File Explorer theme. Enable this if you experience theme-related issues
@@ -443,6 +443,8 @@ This project makes use of the following excellent open-source packages:
 - **[Hardcodet.NotifyIcon.Wpf](https://github.com/hardcodet/wpf-notifyicon)** - Modern WPF-based system tray icon implementation
 
 Special thanks to the maintainers of these packages for their excellent work!
+
+The Simplified Chinese translation is based on the work of [@NeedJustWord](https://github.com/NeedJustWord) in [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131). Thank you!
 
 ## Code Signing
 <table>

@@ -15,7 +15,7 @@
         <Copyright>Copyright © 2025 w4po</Copyright>
         <PackageProjectUrl>https://github.com/dmatrix68-boop/ExplorerTabUtility</PackageProjectUrl>
         <RepositoryUrl>https://github.com/dmatrix68-boop/ExplorerTabUtility</RepositoryUrl>
-        <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+        <SatelliteResourceLanguages>de;zh</SatelliteResourceLanguages>
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
 
