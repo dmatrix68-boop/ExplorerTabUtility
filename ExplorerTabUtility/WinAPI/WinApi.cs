@@ -37,6 +37,8 @@ public static class WinApi
 
     public const uint SIGDN_URL = 0x80068000;
 
+    public const uint MONITOR_DEFAULTTONEAREST = 2;
+
     [DllImport("user32.dll")]
     public static extern nint SetWinEventHook(uint eventMin, uint eventMax, nint hModWinEventProc, WinEventDelegate lPfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
 
@@ -45,6 +47,15 @@ public static class WinApi
 
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(nint hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out Point lpPoint);
+
+    [DllImport("user32.dll")]
+    public static extern nint MonitorFromPoint(Point pt, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFO lpmi);
 
     [DllImport("user32.dll")]
     public static extern nint GetParent(nint hWnd);

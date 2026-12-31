@@ -108,6 +108,10 @@ public sealed class HookManager
                 _syncContext.Post(_ => BookmarkPopup.Open(_windowHook, e.ForegroundWindow), null);
                 break;
 
+            case HotKeyAction.BookmarkBar:
+                _syncContext.Post(_ => BookmarkBarWindow.Toggle(_windowHook, e.ForegroundWindow), null);
+                break;
+
             case HotKeyAction.BookmarkSave:
                 _syncContext.Post(_ => BookmarkEditWindow.SaveActiveTab(_windowHook, e.ForegroundWindow), null);
                 break;
