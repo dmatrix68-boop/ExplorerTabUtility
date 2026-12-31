@@ -168,15 +168,15 @@ public static class ClipboardManager
         return data;
     }
 
-    // Set the clipboard data from a dictionary of format and data pairs
-    public static void SetClipboardData(Dictionary<uint, byte[]> data)
+    // Set the clipboard data from a dictionary of format and data pairs, false if another app uses the clipboard
+    public static bool SetClipboardData(Dictionary<uint, byte[]> data)
     {
-        if (data.Count == 0) return;
-        
+        if (data.Count == 0) return true;
+
         try
         {
             if (!OpenClipboard(default))
-                return;
+                return false;
 
             EmptyClipboard();
             foreach (var pair in data)
@@ -199,10 +199,12 @@ public static class ClipboardManager
                 SetClipboardData(format, handle);
                 GlobalUnlock(handle);
             }
+            return true;
         }
         catch (Exception e)
         {
             Debug.WriteLine($"Error setting clipboard data: {e}");
+            return false;
         }
         finally
         {

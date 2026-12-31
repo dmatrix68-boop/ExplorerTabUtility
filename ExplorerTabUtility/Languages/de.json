@@ -190,6 +190,7 @@
   "Bookmarks.Manage.Empty": "Hier gibt es keine Lesezeichen. Ziehe Ordner aus dem Explorer hierher oder füge sie mit + hinzu",
   "Bookmarks.Manage.Hint": "Ziehen oder Alt+Auf/Ab: verschieben   Doppelklick: öffnen   F2: bearbeiten   Entf: löschen",
   "Bookmarks.NewFolder": "Neuer Ordner",
+  "Bookmarks.RenameFolder": "Ordner umbenennen",
   "Bookmarks.DeleteFolder": "Ordner löschen",
   "Bookmarks.DeleteFolder.Question": "Ordner „{0}“ mit allen Unterordnern und Lesezeichen ({1}) löschen? Die Ordner auf dem Datenträger bleiben erhalten.",
   "Bookmarks.DeleteMany.Question": "{0} Lesezeichen löschen? Die Ordner selbst bleiben erhalten.",

@@ -208,6 +208,40 @@ public sealed class BookmarkStore(string path)
 
     public void AddFolder(string folder) => Write(Items, Current.Folders.Concat([NormalizeFolder(folder)]));
 
+    /// <returns>Full name for a new folder, with a number if there is one with this name</returns>
+    public string GetFreeFolder(string parent, string name)
+    {
+        var folder = Combine(parent, name);
+        for (var i = 2; FolderExists(folder); i++) folder = Combine(parent, $"{name} ({i})");
+        return folder;
+    }
+
+    /// <summary>Bookmarks for the clipboard, without their folder.</summary>
+    public static Content Copy(IEnumerable<Bookmark> bookmarks) => new(bookmarks.Select(b => new Bookmark(b.Name, b.Location)), []);
+
+    /// <summary>A folder with everything in it for the clipboard, without its parents.</summary>
+    public Content Copy(string folder)
+    {
+        var parent = GetParentFolder(folder);
+        var start = parent.Length == 0 ? 0 : parent.Length + 1;
+        return new Content(
+            Items.Where(b => IsWithin(b.Folder, folder)).Select(b => new Bookmark(b.Name, b.Location, b.Folder.Substring(start))),
+            Current.Folders.Where(f => IsWithin(f, folder)).Select(f => f.Substring(start)));
+    }
+
+    /// <summary>Adds a copied folder at the end of another one, with a new name if there is one with its name.</summary>
+    /// <returns>The new folder</returns>
+    public string Paste(Content copiedFolder, string parent)
+    {
+        var name = copiedFolder.Folders[0];
+        var newFolder = GetFreeFolder(parent, name);
+        Write(Items.Concat(copiedFolder.Items.Select(b => new Bookmark(b.Name, b.Location, Replace(b.Folder)))),
+            Current.Folders.Concat(copiedFolder.Folders.Select(Replace)));
+        return newFolder;
+
+        string Replace(string path) => newFolder + path.Substring(name.Length);
+    }
+
     /// <summary>
     /// Moves or renames a folder with everything in it. If the new one exists, both are merged and it keeps its position.
     /// </summary>
@@ -429,11 +463,13 @@ public sealed class BookmarkStore(string path)
         }
     }
 
-    private static byte[] Serialize(Content content) => new UTF8Encoding(false).GetBytes(
-        JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            [CustomOrder] = true, ["Bookmarks"] = content.Items, ["Folders"] = content.Folders
-        }, WriteOptions));
+    /// <summary>Text for <see cref="Parse"/>.</summary>
+    public static string ToJson(Content content) => JsonSerializer.Serialize(new Dictionary<string, object>
+    {
+        [CustomOrder] = true, ["Bookmarks"] = content.Items, ["Folders"] = content.Folders
+    }, WriteOptions);
+
+    private static byte[] Serialize(Content content) => new UTF8Encoding(false).GetBytes(ToJson(content));
 
     private void Write(IEnumerable<Bookmark> items, IEnumerable<string> folders)
     {

@@ -151,6 +151,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
   - Drag bookmarks and folders to move them into a folder or between others, several bookmarks at once with CTRL or SHIFT. ALT + up/down moves them too
   - *Sort by name* sorts the bookmarks and folders of the selected folder again
   - Drag folders from File Explorer to the tree or the list to add them
+  - CTRL + X/C/V cuts, copies and pastes bookmarks and folders, also in the context menu. Bookmarks are pasted after the selected one. Folders copied in File Explorer are pasted as bookmarks, and copied bookmarks as paths in other apps
   - *Open all* opens all bookmarks of the selected folder in tabs, with SHIFT in a new window. The same button is next to each folder in the search window
   - Double-click or Enter opens a bookmark, F2 edits a bookmark or renames a folder, Del deletes it
 - Bookmarks are stored in `%APPDATA%\ExplorerTabUtility\FolderBookmarks.json`

@@ -197,6 +197,8 @@ static class BookmarkStoreTests
         other.Import(File.ReadAllText(file));
         Check(string.Join("|", other.GetFolders()) == Folders() && other.Items.Select(b => b.Name).SequenceEqual(store.Items.Select(b => b.Name)), "export and import keep the order");
 
+        CheckCopy(path + ".copy");
+
         store.SortByName("");
         Check(Folders() == "1|B|Renamed|Renamed/2|Z" && Saved() == "0ABc" && store.IsSortedByName(""), "sorted by name");
 
@@ -212,6 +214,26 @@ static class BookmarkStoreTests
             Check(new BookmarkStore(path).GetFolders().SequenceEqual(store.GetFolders()), "folder order is read again");
             return string.Join("|", store.GetFolders());
         }
+    }
+
+    private static void CheckCopy(string path)
+    {
+        var store = new BookmarkStore(path);
+        store.Add([new Bookmark("b", "1", "P/A"), new Bookmark("a", "2", "P/A"), new Bookmark("s", "3", "P/A/Sub"), new Bookmark("x", "4", "P/Ab")]);
+        store.AddFolder("P/A/Empty");
+
+        // As text, like on the clipboard
+        var folder = BookmarkStore.Parse(BookmarkStore.ToJson(store.Copy("P/A")));
+        Check(string.Join("|", folder.Folders) == "A|A/Sub|A/Empty" && folder.Items.Count == 3, "folder is copied without its parents and similar ones");
+        Check(store.Paste(folder, "P") == "P/A (2)" && store.Paste(folder, "P") == "P/A (3)", "copy gets another name");
+        Check(store.Paste(folder, "P/A") == "P/A/A" && store.FolderExists("P/A/A/Empty") && !store.FolderExists("P/A/A/A"), "folder can be copied into itself");
+        Check(store.Paste(folder, "") == "A" && store.GetFolders().Last() == "A/Empty", "copy is the last folder");
+        Check(string.Concat(store.GetBookmarks("A").Select(b => b.Name)) == "ba" && store.GetBookmarks("A/Sub").Count == 1, "copy keeps the order");
+        Check(store.GetBookmarks("P/A").Count == 2 && new BookmarkStore(path).Items.Count == 1 + 5 * 3, "original is kept, copies are saved");
+        Check(store.GetFreeFolder("p", "a") == "p/a (4)", "free name ignores the case");
+
+        var bookmarks = BookmarkStore.Parse(BookmarkStore.ToJson(BookmarkStore.Copy(store.GetBookmarks("P/A"))));
+        Check(bookmarks.Folders.Count == 0 && string.Concat(bookmarks.Items.Select(b => b.Name + b.Folder)) == "ba", "bookmarks are copied without their folder");
     }
 
     private static void CheckExport(string path)

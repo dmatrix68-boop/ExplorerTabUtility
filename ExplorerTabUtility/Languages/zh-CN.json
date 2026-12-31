@@ -190,6 +190,7 @@
   "Bookmarks.Manage.Empty": "这里没有书签。请从资源管理器将文件夹拖到此处，或用 + 添加",
   "Bookmarks.Manage.Hint": "拖动或 Alt+上/下：移动   双击：打开   F2：编辑   Del：删除",
   "Bookmarks.NewFolder": "新建文件夹",
+  "Bookmarks.RenameFolder": "重命名文件夹",
   "Bookmarks.DeleteFolder": "删除文件夹",
   "Bookmarks.DeleteFolder.Question": "要删除文件夹“{0}”及其所有子文件夹和书签（{1}）吗？磁盘上的文件夹不会被删除。",
   "Bookmarks.DeleteMany.Question": "要删除 {0} 个书签吗？文件夹本身不会被删除。",
