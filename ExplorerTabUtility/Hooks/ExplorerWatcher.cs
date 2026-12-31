@@ -62,6 +62,7 @@ public class ExplorerWatcher : IHook
     private nint _eventSystemForegroundHookId;
     private WinEventDelegate? _eventSystemForegroundHookCallback;
     private int _winEventHooksGeneration;
+    private bool _winEventHooksInstalled; // only used on the UI thread
     private DShellWindowsEvents_WindowRegisteredEventHandler? _windowRegisteredHandler;
 
     private string _defaultLocation = null!;
@@ -79,6 +80,7 @@ public class ExplorerWatcher : IHook
         _processWatcher = new ProcessWatcher("explorer");
         _processWatcher.ProcessTerminated += OnExplorerProcessTerminated;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SettingsManager.StaticPropertyChanged += OnSettingChanged;
         _snapshotTimer = new Timer(SaveSnapshot, null, SnapshotIntervalMs, SnapshotIntervalMs);
         StartExplorerProcessCheck();
     }
@@ -87,12 +89,24 @@ public class ExplorerWatcher : IHook
     {
         if (_isForcingTabs) return;
         _isForcingTabs = true;
+        UpdateCompanionMod();
     }
 
     public void StopHook()
     {
         if (!_isForcingTabs) return;
         _isForcingTabs = false;
+        UpdateCompanionMod();
+    }
+    private void OnSettingChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsManager.SeparateWindowPerDesktop)) UpdateCompanionMod();
+    }
+    /// <summary>The mod may only hide windows while this class would notice them and show them again.</summary>
+    private void UpdateCompanionMod()
+    {
+        RunOnUiThread(() => CompanionMod.Publish(
+            _isForcingTabs && _winEventHooksInstalled, SettingsManager.SeparateWindowPerDesktop));
     }
     public void SetReuseTabs(bool reuseTabs) => _reuseTabs = reuseTabs;
 
@@ -186,6 +200,9 @@ public class ExplorerWatcher : IHook
     }
     public async Task SelectTabByHandle(nint windowHandle, nint tabHandle)
     {
+        // Otherwise every tab before it has to be activated
+        if (await Task.Run(() => CompanionMod.SelectTab(windowHandle, tabHandle))) return;
+
         var tabs = Helper.GetAllExplorerTabs(windowHandle).ToArray();
         if (tabs.Length == 0) return;
 
@@ -489,16 +506,28 @@ public class ExplorerWatcher : IHook
         if (!_isForcingTabs) return;
 
         // Check if the hWnd was processed by OnShellWindowRegistered
-        if (_processedHWnds.TryRemove(hWnd, out _)) return;
+        if (_processedHWnds.TryRemove(hWnd, out _))
+        {
+            CompanionMod.ShowIfHidden(hWnd);
+            return;
+        }
 
         // Never hide a window ETU already tracks (nothing would show it again)
-        if (_registeredHWnds.ContainsKey(hWnd)) return;
+        if (_registeredHWnds.ContainsKey(hWnd))
+        {
+            CompanionMod.ShowIfHidden(hWnd);
+            return;
+        }
 
         // Re-shown window (e.g. untracked Control Panel window): never hide it
         if (!isFirstShow) return;
 
         // Use real HWNDs, not COM dict count (stale COM entries can block all opens, #137)
-        if (Helper.IsCtrlShiftDown() || !HasOtherExplorerWindows(hWnd)) return;
+        if (Helper.IsCtrlShiftDown() || !HasOtherExplorerWindows(hWnd))
+        {
+            if (!_convertingWindows.ContainsKey(hWnd)) CompanionMod.ShowIfHidden(hWnd);
+            return;
+        }
         HideWindowWithFailsafe(hWnd);
     }
     private bool MarkWindowShown(nint hWnd)
@@ -1172,12 +1201,17 @@ public class ExplorerWatcher : IHook
             var currentTabs = Helper.GetAllExplorerTabs(mainWindowHWnd).ToArray();
 
             // Request to open a new tab, at the end unless it is wanted and possible next to the active one
-            if (!SettingsManager.OpenTabNextToCurrent || !await TabDuplicator.TryDuplicateActiveTabAsync(mainWindowHWnd))
+            var position = SettingsManager.OpenTabNextToCurrent
+                ? await Task.Run(() => CompanionMod.GetPositionAfterActiveTab(mainWindowHWnd)) : 0;
+            if (!SettingsManager.OpenTabNextToCurrent || position > 0 || !await TabDuplicator.TryDuplicateActiveTabAsync(mainWindowHWnd))
                 await RequestToOpenNewTab(mainWindowHWnd, lockToOpenWindows: false);
 
             // Wait for the new tab
             var newTabHandle = await Helper.ListenForNewExplorerTabAsync(mainWindowHWnd, currentTabs, 5_000);
             if (newTabHandle == 0) return false;
+
+            var moving = position > 0
+                ? CompanionMod.MoveNewTabAsync(mainWindowHWnd, newTabHandle, position) : Task.FromResult(false);
 
             // Get the window object
             var window = await Helper.DoUntilNotDefaultAsync(() => GetWindowByTabHandle(newTabHandle), 5_000, 50);
@@ -1201,6 +1235,9 @@ public class ExplorerWatcher : IHook
                     try { await Navigate(window, windowToOpen.Location); }
                     finally { WinApi.RestoreWindowToForeground(mainWindowHWnd); }
                 });
+
+            // The next tab must not be opened before
+            await moving;
 
             // Selection must happen outside Explorer's navigation callback.
             // Bounded retries + location check (#144)
@@ -1754,6 +1791,9 @@ public class ExplorerWatcher : IHook
             // Fires before OBJECT_SHOW for new windows
             _eventSystemForegroundHookCallback = OnWindowForeground;
             _eventSystemForegroundHookId = WinApi.SetWinEventHook(WinApi.EVENT_SYSTEM_FOREGROUND, WinApi.EVENT_SYSTEM_FOREGROUND, 0, _eventSystemForegroundHookCallback, 0, 0, 0);
+
+            _winEventHooksInstalled = _eventObjectShowHookId != 0;
+            UpdateCompanionMod();
         });
     }
     private void UninstallWinEventHooks()
@@ -1763,6 +1803,8 @@ public class ExplorerWatcher : IHook
         {
             if (generation != Volatile.Read(ref _winEventHooksGeneration)) return;
             UnhookWinEventsOnUiThread();
+            _winEventHooksInstalled = false;
+            UpdateCompanionMod();
         });
     }
     private void UnhookWinEventsOnUiThread()
@@ -1945,6 +1987,7 @@ public class ExplorerWatcher : IHook
         }
 
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        SettingsManager.StaticPropertyChanged -= OnSettingChanged;
         _processWatcher.ProcessTerminated -= OnExplorerProcessTerminated;
         TryRun(_processWatcher.Dispose);
 

@@ -112,6 +112,7 @@ public partial class MainWindow : Window
         // Window events
         SizeChanged += MainWindow_SizeChanged;
         Closing += MainWindow_Closing;
+        Activated += (_, _) => UpdateCompanionModStatus();
         Deactivated += MainWindow_Deactivated;
 
         // Custom title bar event handlers
@@ -232,6 +233,13 @@ public partial class MainWindow : Window
     private void CbOpenTabNextToCurrent_CheckedChanged(object? _, RoutedEventArgs __)
     {
         SettingsManager.OpenTabNextToCurrent = CbOpenTabNextToCurrent.IsChecked ?? false;
+    }
+
+    private void UpdateCompanionModStatus()
+    {
+        var isActive = CompanionMod.IsActive;
+        TxtCompanionModActive.Visibility = isActive ? Visibility.Visible : Visibility.Collapsed;
+        TxtCompanionModMissing.Visibility = isActive ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private static string GetJsonFileFilter() =>

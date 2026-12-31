@@ -188,7 +188,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 <details>
 <summary>⚙️ Preferences</summary>
 
-- **Language**: *Automatic* uses the language of Windows. Included are English and German, the app switches without a restart. See [Translations](#-translations) for other languages
+- **Language**: *Automatic* uses the language of Windows. Included are English, German and Simplified Chinese, the app switches without a restart. See [Translations](#-translations) for other languages
 - **Theme**: *Light*, *Dark* or *Automatic* (app mode of Windows, also when it changes while the app is running)
 - **Auto update**: Automatically check for updates on startup to ensure you're always using the latest version
 - **I have theme issues**: Use an alternative window hiding method that preserves your custom File Explorer theme. Enable this if you experience theme-related issues
@@ -196,7 +196,7 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - **Restore previous windows**: Offer to restore previously opened windows after a restart or crash, or after closing the last window with several tabs
 - **Ask before restoring**: Show the confirmation dialog before restoring. Disable it to always restore without asking; enable it to undo "Don't ask again"
 - **Separate window for each virtual desktop**: Open new tabs only in a window on the current virtual desktop. If there is none, a new window is opened there. Each desktop keeps its own target window (`SetTargetWindow`)
-- **Open new tabs next to the current tab**: Otherwise they are opened at the end. Uses "Duplicate tab" of File Explorer, so its menu is briefly visible. Tabs opened with Explorer's own "+" button are not affected
+- **Open new tabs next to the current tab**: Otherwise they are opened at the end. Uses "Duplicate tab" of File Explorer, so its menu is briefly visible (not with the [companion mod](#-windhawk-companion-mod-optional)). Tabs opened with Explorer's own "+" button are not affected
 - **Hide tray icon**: Hide the system tray icon for a cleaner taskbar experience.
   * You must first configure a hotkey with the `ToggleVisibility` action before enabling this option
 
@@ -259,6 +259,26 @@ Each profile contains the following settings:
 > [!NOTE]
 > The `SetTargetWindow` action lets you choose which Explorer window will receive new tabs. This is useful when you have multiple Explorer windows open or working on different virtual desktops and want to control where new tabs appear.
 </details>
+
+## 🧩 Windhawk Companion Mod (optional)
+
+If you use [Windhawk](https://windhawk.net), the mod [`explorer-tab-utility-companion`](windhawk/explorer-tab-utility-companion.wh.cpp) takes over tasks that are faster or smoother from inside File Explorer:
+
+| Task | App alone | With the mod |
+|---|---|---|
+| Hide a new window that becomes a tab | After Explorer has reported it, may flash briefly | Before it is shown for the first time, also with custom themes |
+| Switch to an open tab | Activates the tabs one after the other | Selects the tab directly |
+| Open new tabs next to the current tab | Uses the context menu of the tab | Moves the tab directly |
+
+The app detects the mod automatically, see the end of the Preferences. If the mod is missing, or cannot do a task after a Windows update, the app does it itself as before. If the app is closed or does not respond, the mod shows hidden windows again. If Windows starts a separate File Explorer process for a folder, its window can exist before Windhawk has loaded the mod. The app then hides this window itself.
+
+**Installation** (Windows 11 x64):
+
+1. Open Windhawk and choose **Create a new mod**
+2. Replace the whole text with the content of [`explorer-tab-utility-companion.wh.cpp`](windhawk/explorer-tab-utility-companion.wh.cpp)
+3. Click **Compile Mod** and exit the editing mode. The first start may take a moment, Windhawk loads the symbols of File Explorer from Microsoft
+
+Do not combine it with other mods that turn windows into tabs.
 
 ## 🌐 Translations
 
@@ -423,6 +443,8 @@ This project makes use of the following excellent open-source packages:
 - **[Hardcodet.NotifyIcon.Wpf](https://github.com/hardcodet/wpf-notifyicon)** - Modern WPF-based system tray icon implementation
 
 Special thanks to the maintainers of these packages for their excellent work!
+
+The Simplified Chinese translation is based on the work of [@NeedJustWord](https://github.com/NeedJustWord) in [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131). Thank you!
 
 ## Code Signing
 <table>

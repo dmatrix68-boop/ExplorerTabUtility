@@ -272,6 +272,14 @@
                                             <CheckBox x:Name="CbHideTrayIcon" Content="{DynamicResource Preferences.HideTrayIcon}"
                                                       Style="{StaticResource CustomCheckBoxStyle}"
                                                       ToolTip="{DynamicResource Preferences.HideTrayIcon.ToolTip}" />
+                                            <TextBlock x:Name="TxtCompanionModActive" Text="{DynamicResource Preferences.CompanionMod.Active}"
+                                                       Margin="4,8,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       ToolTip="{DynamicResource Preferences.CompanionMod.ToolTip}" />
+                                            <TextBlock x:Name="TxtCompanionModMissing" Text="{DynamicResource Preferences.CompanionMod.Missing}"
+                                                       Margin="4,8,0,0" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       ToolTip="{DynamicResource Preferences.CompanionMod.ToolTip}" />
                                         </StackPanel>
                                     </GroupBox>
                                 </StackPanel>
