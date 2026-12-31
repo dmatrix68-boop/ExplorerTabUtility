@@ -457,7 +457,10 @@ public static class Helper
         else if (location.StartsWith("{", StringComparison.Ordinal))
             location = $"shell:::{location}";
 
+        // "\\server\share" needs its leading backslashes
+        var isNetworkPath = location.TrimStart(' ', '\n', '\'', '"').StartsWith(@"\\", StringComparison.Ordinal);
         location = location.Trim(' ', '/', '\\', '\n', '\'', '"');
+        if (isNetworkPath) location = $@"\\{location}";
 
         return location.Replace('/', '\\');
     }

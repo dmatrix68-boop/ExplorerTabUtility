@@ -12,6 +12,8 @@ public enum HotKeyAction
     ReopenClosed,
     OpenTabSet,
     TabSearch,
+    BookmarkSearch,
+    BookmarkSave,
     NavigateBack,
     NavigateUp,
     NavigateForward,

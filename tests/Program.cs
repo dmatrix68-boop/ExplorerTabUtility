@@ -79,5 +79,7 @@ static class Program
         }
         if (activeSubscriptions != 0) throw new Exception("Repeated navigation leaked subscriptions");
         Console.WriteLine("PASS: 100 repeated navigations leave no subscriptions");
+
+        BookmarkStoreTests.Run();
     }
 }

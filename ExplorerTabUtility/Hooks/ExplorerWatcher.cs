@@ -299,6 +299,51 @@ public class ExplorerWatcher : IHook
     {
         _ = OpenTabNavigateWithSelection(new WindowRecord(location, windowHandle), windowHandle);
     }
+    /// <summary>Navigates the active tab of the window, or opens a tab if there is none (e.g. another program is active).</summary>
+    public async Task OpenInCurrentTab(string location, nint windowHandle)
+    {
+        var normalizedPath = Helper.NormalizeLocation(location);
+        var window = GetWindowByTabHandle(GetActiveTabHandle(windowHandle));
+
+        // Open() starts programs and web pages
+        if (window != null && !normalizedPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
+            !normalizedPath.StartsWith("www.", StringComparison.OrdinalIgnoreCase) && !System.IO.File.Exists(normalizedPath))
+        {
+            try
+            {
+                await Navigate(window, normalizedPath);
+                WinApi.RestoreWindowToForeground(windowHandle);
+                return;
+            }
+            catch (COMException ex) when (ex.HResult == unchecked((int)0x800704C7)) // ERROR_CANCELLED
+            {
+                return; // Explorer has shown a message already
+            }
+            catch (Exception ex) when (ex is COMException or InvalidComObjectException)
+            {
+                Debug.WriteLine($"The tab was closed meanwhile: {ex.Message}");
+            }
+        }
+
+        await Open(location, true, windowHandle);
+    }
+    /// <returns>Name and readable path of the active tab, or null if the window is not a File Explorer window</returns>
+    public (string Name, string Location)? GetActiveTab(nint windowHandle)
+    {
+        try
+        {
+            var window = GetWindowByTabHandle(GetActiveTabHandle(windowHandle));
+            if (window == null) return null;
+
+            var location = Helper.ToDisplayPath(GetLocation(window));
+            if (location.EndsWith(":", StringComparison.Ordinal)) location += "\\"; // "C:" is the current folder of the drive
+            return (window.LocationName, location);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidComObjectException)
+        {
+            return null; // Just closed
+        }
+    }
     public async Task DuplicateActiveTab(nint windowHandle, bool asTab)
     {
         var activeTabHandle = GetActiveTabHandle(windowHandle);

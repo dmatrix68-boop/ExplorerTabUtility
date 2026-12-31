@@ -136,6 +136,23 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 </details>
 
 <details>
+<summary>🔖 Bookmarks</summary>
+
+- Save the folder of the current tab with a hotkey (`BookmarkSave`), optionally in folders and subfolders such as `Work/Projects`
+- Open the bookmarks with a hotkey (`BookmarkSearch`) and type part of a name, folder or path
+- Up/down arrows select a bookmark, then:
+  - Enter or click: Open it in the current tab
+  - CTRL key: Open it in a new tab
+  - SHIFT key: Open it in a new window
+  - F2: Edit it
+  - Del: Delete it
+- The buttons next to the search box add the current folder and import bookmarks from a file
+- Bookmarks are stored in `%APPDATA%\ExplorerTabUtility\FolderBookmarks.json`. A copy of this file can be imported on another PC, and so can the bookmarks of the build from [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131) (`Bookmarks.json`)
+
+There are no default hotkeys, add them on the shortcuts page.
+</details>
+
+<details>
 <summary>🪟 Force New Window with Ctrl+Shift</summary>
 
 - Hold Ctrl+Shift while opening a location to force it to open as a new window
@@ -233,6 +250,8 @@ Each profile contains the following settings:
      - `ReopenClosed`: Reopen the last closed tab, or the last closed window with all of its tabs
      - `OpenTabSet`: Open all folders of a tab set, in the current or in a new window (toggle `Tab` option)
      - `TabSearch`: Open the tab search/switcher popup
+     - `BookmarkSearch`: Open the bookmarks
+     - `BookmarkSave`: Save the folder of the current tab as a bookmark
      - `NavigateBack`: Navigate back in the current tab
      - `NavigateForward`: Navigate forward in the current tab
      - `NavigateUp`: Navigate up one directory level

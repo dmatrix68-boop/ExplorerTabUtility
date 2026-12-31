@@ -5,6 +5,7 @@ internal static class Constants
     internal const string AppName = "ExplorerTabUtility";
     internal const string MutexId = $"__{AppName}Hook__Mutex";
     internal const string SettingsFileName = "settings.json";
+    internal const string BookmarksFileName = "FolderBookmarks.json"; // Not Bookmarks.json, the build of w4po/ExplorerTabUtility#131 uses it
     internal const string HotKeyProfilesFileName = "HotKeyProfiles.json";
     internal const string Repository = "dmatrix68-boop/ExplorerTabUtility";
     internal const string ProjectUrl = $"https://github.com/{Repository}";

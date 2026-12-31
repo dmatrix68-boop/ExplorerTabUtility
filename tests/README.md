@@ -19,3 +19,9 @@ and verify selection, foreground activation, tab reuse, and cursor behavior.
 
 The timeout bounds waiting for the completion event after the navigation call
 returns; it cannot interrupt a hung synchronous COM call.
+
+## Bookmark storage
+
+The same executable checks the bookmark file (`BookmarkStoreTests.cs`): saving, search,
+folders, import of both formats, and that a damaged, locked or read-only file never costs bookmarks.
+It only writes to a new folder in the temporary directory.
