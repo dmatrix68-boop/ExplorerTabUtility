@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Collections.Generic;
 using System.Windows.Controls.Primitives;
@@ -26,6 +27,7 @@ public partial class BookmarkManagerWindow : Window
     private BookmarkFolderNode _root = new("", "", 0);
     private string _folder = "";
     private bool _isUpdating;
+    private bool _isOpening;
 
     // Drag and drop. The dragged item is a BookmarkFolderNode or a list of bookmarks of this window.
     private Point? _dragStart;
@@ -111,8 +113,7 @@ public partial class BookmarkManagerWindow : Window
 
     private void UpdateList()
     {
-        var bookmarks = Store.Items.Where(b => b.Folder == _folder)
-            .OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var bookmarks = Store.GetBookmarks(_folder);
         BookmarkList.ItemsSource = bookmarks;
         EmptyText.Visibility = bookmarks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateButtons();
@@ -123,6 +124,8 @@ public partial class BookmarkManagerWindow : Window
         var count = BookmarkList.SelectedItems.Count;
         BtnEdit.IsEnabled = count == 1 || (count == 0 && _folder.Length > 0);
         BtnDelete.IsEnabled = count > 0 || _folder.Length > 0;
+        BtnOpenAll.IsEnabled = BookmarkList.Items.Count > 0 && !_isOpening;
+        BtnExport.IsEnabled = Store.Items.Count > 0 || Store.GetFolders().Count > 0;
     }
 
     private BookmarkFolderNode SelectedNode => _root.All().First(n => n.Path == _folder);
@@ -227,9 +230,29 @@ public partial class BookmarkManagerWindow : Window
 
     private void OpenBookmarks()
     {
-        var modifiers = Keyboard.Modifiers;
-        foreach (var bookmark in SelectedBookmarks)
-            _ = BookmarkPopup.OpenAsync(_explorerWatcher, 0, bookmark.Location, modifiers);
+        var bookmarks = SelectedBookmarks;
+        if (bookmarks.Count == 1) _ = BookmarkPopup.OpenAsync(_explorerWatcher, 0, bookmarks[0].Location, Keyboard.Modifiers);
+        else if (bookmarks.Count > 1) _ = OpenAllAsync(Store.GetBookmarks(_folder).Where(bookmarks.Contains).ToList());
+    }
+
+    private async Task OpenAllAsync(IReadOnlyCollection<Bookmark> bookmarks)
+    {
+        if (_isOpening) return; // Their tabs would get mixed
+
+        _isOpening = true;
+        UpdateButtons();
+        try
+        {
+            await BookmarkPopup.OpenAllAsync(_explorerWatcher, 0, bookmarks, Keyboard.Modifiers, this);
+        }
+        finally
+        {
+            Dispatcher.Invoke(() =>
+            {
+                _isOpening = false;
+                UpdateButtons();
+            });
+        }
     }
 
     private void BtnNewFolder_Click(object sender, RoutedEventArgs e) => AddFolder();
@@ -254,7 +277,11 @@ public partial class BookmarkManagerWindow : Window
         else DeleteFolder();
     }
 
+    private void BtnOpenAll_Click(object sender, RoutedEventArgs e) => _ = OpenAllAsync(Store.GetBookmarks(_folder));
+
     private void BtnImport_Click(object sender, RoutedEventArgs e) => Run(() => BookmarkPopup.Import(this));
+
+    private void BtnExport_Click(object sender, RoutedEventArgs e) => Run(() => BookmarkPopup.Export(_folder, this));
 
     #endregion
 

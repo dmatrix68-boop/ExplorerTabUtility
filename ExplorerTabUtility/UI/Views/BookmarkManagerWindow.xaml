@@ -208,6 +208,12 @@
                         Click="BtnAdd_Click">
                     <TextBlock Text="&#xE109;" />
                 </Button>
+                <Button x:Name="BtnOpenAll" Style="{StaticResource ToolButtonStyle}"
+                        ToolTip="{DynamicResource Bookmarks.OpenAll.ToolTip}"
+                        AutomationProperties.Name="{DynamicResource Bookmarks.OpenAll}"
+                        Click="BtnOpenAll_Click">
+                    <TextBlock Text="&#xE8A7;" />
+                </Button>
                 <Button x:Name="BtnEdit" Style="{StaticResource ToolButtonStyle}"
                         ToolTip="{DynamicResource Bookmarks.Edit.ToolTip}"
                         AutomationProperties.Name="{DynamicResource Bookmarks.Edit.ToolTip}"
@@ -225,6 +231,12 @@
                         AutomationProperties.Name="{DynamicResource Bookmarks.Import}"
                         Click="BtnImport_Click">
                     <TextBlock Text="&#xE118;" />
+                </Button>
+                <Button x:Name="BtnExport" Style="{StaticResource ToolButtonStyle}"
+                        ToolTip="{DynamicResource Bookmarks.Export.ToolTip}"
+                        AutomationProperties.Name="{DynamicResource Bookmarks.Export}"
+                        Click="BtnExport_Click">
+                    <TextBlock Text="&#xE898;" />
                 </Button>
             </StackPanel>
 

@@ -54,6 +54,12 @@ public sealed class BookmarkStore(string path)
     public IReadOnlyList<string> GetFolders() =>
         Current.Folders.OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+    /// <summary>Bookmarks directly in a folder, not those of its subfolders.</summary>
+    public IReadOnlyList<Bookmark> GetBookmarks(string folder) => Items
+        .Where(b => IsSame(b.Folder, folder))
+        .OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+
     public Bookmark? FindByLocation(string location) => Items.FirstOrDefault(b => IsSameLocation(b.Location, location));
 
     /// <summary>Bookmarks that contain all words in their name, folder or location, matches in the name first.</summary>
@@ -156,6 +162,26 @@ public sealed class BookmarkStore(string path)
     {
         var content = Parse(json);
         return Add(content.Items, content.Folders);
+    }
+
+    /// <summary>Writes a folder with everything in it to another file that can be imported.</summary>
+    /// <param name="file">Must not be the bookmark file, see <see cref="IsOwnFile"/></param>
+    /// <param name="folder">The bookmarks keep their full folder, empty for all bookmarks</param>
+    /// <returns>Number of exported bookmarks</returns>
+    public int Export(string file, string folder = "")
+    {
+        if (IsOwnFile(file)) throw new ArgumentException("The bookmark file cannot be replaced by an export");
+
+        var content = new Content(Items.Where(b => IsWithin(b.Folder, folder)), Current.Folders.Where(f => IsWithin(f, folder)));
+        File.WriteAllBytes(file, Serialize(content));
+        return content.Items.Count;
+    }
+
+    /// <returns>Whether it is the file of this store or its backup</returns>
+    public bool IsOwnFile(string file)
+    {
+        var fullPath = Path.GetFullPath(file);
+        return IsSame(fullPath, Path.GetFullPath(path)) || IsSame(fullPath, Path.GetFullPath(_backupPath));
     }
 
     /// <summary>
@@ -278,6 +304,9 @@ public sealed class BookmarkStore(string path)
         }
     }
 
+    private static byte[] Serialize(Content content) => new UTF8Encoding(false).GetBytes(
+        JsonSerializer.Serialize(new { Bookmarks = content.Items, content.Folders }, WriteOptions));
+
     private void Write(IEnumerable<Bookmark> items, IEnumerable<string> folders)
     {
         var content = new Content(items, folders);
@@ -287,7 +316,7 @@ public sealed class BookmarkStore(string path)
         var tempPath = path + ".tmp";
         using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
         {
-            var bytes = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(new { Bookmarks = content.Items, content.Folders }, WriteOptions));
+            var bytes = Serialize(content);
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush(flushToDisk: true);
         }

@@ -212,13 +212,23 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="GroupItem">
                                             <StackPanel>
-                                                <TextBlock x:Name="Header"
-                                                           Text="{Binding Name}"
-                                                           FontSize="13"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Margin="4,8,0,2" />
+                                                <DockPanel x:Name="Header" Margin="4,8,0,2">
+                                                    <Button DockPanel.Dock="Right"
+                                                            Style="{StaticResource IconButtonStyle}"
+                                                            ToolTip="{DynamicResource Bookmarks.OpenAll.ToolTip}"
+                                                            AutomationProperties.Name="{DynamicResource Bookmarks.OpenAll}"
+                                                            Focusable="False"
+                                                            Width="30" Height="24" Margin="8,0,10,0"
+                                                            Click="OpenGroup_Click">
+                                                        <TextBlock Text="&#xE8A7;" />
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
                                                 <ItemsPresenter />
                                             </StackPanel>
                                             <ControlTemplate.Triggers>

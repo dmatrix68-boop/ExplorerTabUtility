@@ -58,6 +58,7 @@ static class BookmarkStoreTests
         Check(new BookmarkStore(path).Items.Count == 2, "deleting is saved");
 
         CheckFolders(path + ".folders");
+        CheckExport(path + ".export");
 
         // Import
         var imported = BookmarkStore.Parse(ExportedTree);
@@ -96,7 +97,7 @@ static class BookmarkStoreTests
         }
         store.Save(new Bookmark("Seven", @"C:\Seven"));
         Check(new BookmarkStore(path).Items.Count == 7, "saving works again afterwards");
-        Console.WriteLine("PASS: bookmark storage, search, import and recovery");
+        Console.WriteLine("PASS: bookmark storage, search, import, export and recovery");
     }
 
     private static void CheckFolders(string path)
@@ -133,6 +134,38 @@ static class BookmarkStoreTests
         {
             Check(new BookmarkStore(path).GetFolders().SequenceEqual(store.GetFolders()), "folders are read again");
             return string.Join("|", store.GetFolders());
+        }
+    }
+
+    private static void CheckExport(string path)
+    {
+        var store = new BookmarkStore(path);
+        store.Save(new Bookmark("Zeta", @"C:\Z", "Work"));
+        store.Save(new Bookmark("Ärger 书签", @"\\server\share", "Work"));
+        store.Save(new Bookmark("Deep", @"C:\D", "Work/Sub"));
+        store.Save(new Bookmark("Other", @"C:\O", "Workshop"));
+        store.Save(new Bookmark("Top", @"C:\T"));
+        store.AddFolder("Work/Empty");
+        Check(string.Join("|", store.GetBookmarks("work").Select(b => b.Name)) == "Ärger 书签|Zeta" && store.GetBookmarks("").Single().Name == "Top",
+            "bookmarks directly in a folder");
+
+        var file = path + ".all.json";
+        Check(store.Export(file) == 5 && ImportNew(file, 5) == "Work|Work/Empty|Work/Sub|Workshop", "everything is exported");
+        Check(store.Export(file, "Work") == 3 && ImportNew(file, 3) == "Work|Work/Empty|Work/Sub", "folder is exported with its subfolders, the file is replaced");
+        Check(store.Export(file, "Work/Empty") == 0 && ImportNew(file, 0) == "Work|Work/Empty", "empty folder is exported");
+        Check(store.Import(File.ReadAllText(file)) == 0, "own export adds nothing");
+
+        var before = File.ReadAllText(path);
+        foreach (var own in new[] { path, path.ToUpperInvariant(), path + ".bak", Path.Combine(Path.GetDirectoryName(path), ".", Path.GetFileName(path)) })
+            CheckThrows<ArgumentException>(() => store.Export(own, "Work"), "bookmark file is not replaced by an export");
+        Check(File.ReadAllText(path) == before, "exporting changes nothing");
+
+        string ImportNew(string exported, int count)
+        {
+            var other = new BookmarkStore(path + ".other-" + Guid.NewGuid().ToString("N"));
+            Check(other.Import(File.ReadAllText(exported)) == count, "export is imported completely");
+            Check(other.Items.All(b => store.Items.Any(s => (s.Name, s.Location, s.Folder) == (b.Name, b.Location, b.Folder))), "import equals the export");
+            return string.Join("|", other.GetFolders());
         }
     }
 
