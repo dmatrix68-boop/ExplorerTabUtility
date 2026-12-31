@@ -278,6 +278,7 @@ public static class SettingsManager
         {
             Settings.SeparateWindowPerDesktop = value;
             SaveSettings();
+            NotifyStaticPropertyChanged();
         }
     }
 

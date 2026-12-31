@@ -101,9 +101,12 @@
   "Preferences.SeparateWindowPerDesktop": "Separate window for each virtual desktop",
   "Preferences.SeparateWindowPerDesktop.ToolTip": "Open new tabs only in a window on the current virtual desktop.\nIf there is none, a new window is opened there",
   "Preferences.OpenTabNextToCurrent": "Open new tabs next to the current tab",
-  "Preferences.OpenTabNextToCurrent.ToolTip": "Otherwise new tabs are opened at the end.\nUses \"Duplicate tab\" of File Explorer, its menu is briefly visible",
+  "Preferences.OpenTabNextToCurrent.ToolTip": "Otherwise new tabs are opened at the end.\nUses \"Duplicate tab\" of File Explorer, its menu is briefly visible. The Windhawk companion mod does not need it",
   "Preferences.HideTrayIcon": "Hide tray icon",
   "Preferences.HideTrayIcon.ToolTip": "Hide the system tray icon",
+  "Preferences.CompanionMod.Active": "Windhawk companion mod: active",
+  "Preferences.CompanionMod.Missing": "Windhawk companion mod: not found (optional)",
+  "Preferences.CompanionMod.ToolTip": "The mod runs inside File Explorer and is used automatically: it hides new windows earlier\nand switches and moves tabs directly. Without it, the app does this itself",
 
   "AppTheme.Automatic": "Automatic (Windows)",
   "AppTheme.Light": "Light",

@@ -386,6 +386,9 @@ public static class Helper
     {
         HiddenWindows.GetOrAdd(hWnd, static (hWnd, keepTheme) =>
         {
+            // Neither changes the style nor the position, so it suits all themes
+            if (CompanionMod.Hide(hWnd)) return null;
+
             if (keepTheme)
             {
                 WinApi.GetWindowRect(hWnd, out var originalPos);
@@ -405,8 +408,10 @@ public static class Helper
     }
     public static bool ShowWindow(nint hWnd, bool removeCache)
     {
+        var shownByMod = CompanionMod.Show(hWnd);
+
         if (!HiddenWindows.TryGetValue(hWnd, out var originalPos))
-            return false;
+            return shownByMod;
 
         if (removeCache)
             HiddenWindows.TryRemove(hWnd, out _);

@@ -101,9 +101,12 @@
   "Preferences.SeparateWindowPerDesktop": "Eigenes Fenster für jeden virtuellen Desktop",
   "Preferences.SeparateWindowPerDesktop.ToolTip": "Neue Tabs nur in einem Fenster auf dem aktuellen virtuellen Desktop öffnen.\nFalls es dort keines gibt, wird ein neues Fenster geöffnet.",
   "Preferences.OpenTabNextToCurrent": "Neue Tabs neben dem aktuellen Tab öffnen",
-  "Preferences.OpenTabNextToCurrent.ToolTip": "Andernfalls werden neue Tabs am Ende geöffnet.\nVerwendet „Registerkarte duplizieren“ des Datei-Explorers, dessen Menü kurz sichtbar ist.",
+  "Preferences.OpenTabNextToCurrent.ToolTip": "Andernfalls werden neue Tabs am Ende geöffnet.\nVerwendet „Registerkarte duplizieren“ des Datei-Explorers, dessen Menü kurz sichtbar ist. Mit dem Windhawk-Begleit-Mod ist das nicht nötig.",
   "Preferences.HideTrayIcon": "Infobereichssymbol ausblenden",
   "Preferences.HideTrayIcon.ToolTip": "Das Symbol im Infobereich der Taskleiste ausblenden",
+  "Preferences.CompanionMod.Active": "Windhawk-Begleit-Mod: aktiv",
+  "Preferences.CompanionMod.Missing": "Windhawk-Begleit-Mod: nicht gefunden (optional)",
+  "Preferences.CompanionMod.ToolTip": "Der Mod läuft im Datei-Explorer und wird automatisch verwendet: Er blendet neue Fenster früher aus\nund wechselt und verschiebt Tabs direkt. Ohne ihn erledigt die App das selbst.",
 
   "AppTheme.Automatic": "Automatisch (Windows)",
   "AppTheme.Light": "Hell",
