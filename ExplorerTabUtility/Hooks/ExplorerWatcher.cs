@@ -1050,10 +1050,11 @@ public class ExplorerWatcher : IHook
 
         _ = OpenStartTabs(hWnd);
     }
-    private static Task<List<WindowRecord>> GetTabSetRecords(int number)
-    {
-        var folders = SettingsManager.TabSets.ElementAtOrDefault(number - 1)?.Folders ?? [];
+    private static Task<List<WindowRecord>> GetTabSetRecords(int number) =>
+        GetRecords(SettingsManager.TabSets.ElementAtOrDefault(number - 1)?.Folders ?? []);
 
+    private static Task<List<WindowRecord>> GetRecords(IEnumerable<string> folders)
+    {
         // Off the UI thread, looking for a folder on a missing network drive takes a while
         return Task.Run(() => folders
             .Select(Helper.NormalizeLocation)
@@ -1067,12 +1068,27 @@ public class ExplorerWatcher : IHook
     {
         if (delay > 0) await Task.Delay(delay);
 
-        var records = await GetTabSetRecords(number);
+        await OpenRecords(await GetTabSetRecords(number), asTab, windowHandle);
+    }
+
+    /// <summary>Opens several folders at once, either in the current window or in a new one.</summary>
+    /// <returns>The locations that are no available folders and were skipped</returns>
+    public async Task<IReadOnlyList<string>> OpenFolders(IReadOnlyCollection<string> locations, bool asTab, nint windowHandle)
+    {
+        var records = await GetRecords(locations);
+        await OpenRecords(records, asTab, windowHandle);
+
+        var opened = new HashSet<string>(records.Select(r => r.Location));
+        return locations.Where(l => !opened.Contains(Helper.NormalizeLocation(l))).ToList();
+    }
+
+    private async Task OpenRecords(List<WindowRecord> records, bool asTab, nint windowHandle)
+    {
         if (records.Count == 0) return;
 
         await WaitForClosingWindow();
 
-        // The set was asked for, so neither offer to restore the last window nor add the start tabs.
+        // These folders were asked for, so neither offer to restore the last window nor add the start tabs.
         // The closed tabs stay available for ReopenClosed.
         Interlocked.Exchange(ref _lastClosedTab, null);
         bool hasWindows;

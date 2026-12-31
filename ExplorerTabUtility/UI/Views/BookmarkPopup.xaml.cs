@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Threading.Tasks;
 using System.Windows.Controls;
+using System.Collections.Generic;
 using ExplorerTabUtility.Helpers;
 using ExplorerTabUtility.Hooks;
 using Microsoft.Win32;
@@ -16,6 +18,8 @@ namespace ExplorerTabUtility.UI.Views;
 /// <summary>Finds and opens the bookmarks.</summary>
 public partial class BookmarkPopup : Window
 {
+    private const int MaxFoldersWithoutQuestion = 10;
+
     private static readonly string DataFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Constants.AppName);
 
@@ -113,6 +117,26 @@ public partial class BookmarkPopup : Window
         else await explorerWatcher.OpenInCurrentTab(location, windowHandle);
     }
 
+    /// <summary>Opens several bookmarks as tabs, with Shift in a new window.</summary>
+    /// <returns>Whether they were opened, many are only opened after a question</returns>
+    internal static async Task<bool> OpenAllAsync(ExplorerWatcher explorerWatcher, nint windowHandle,
+        IEnumerable<Bookmark> bookmarks, ModifierKeys modifiers, Window? owner = null)
+    {
+        var locations = bookmarks.Select(b => b.Location).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (locations.Count > MaxFoldersWithoutQuestion && CustomMessageBox.Show(owner,
+                Localizer.Format("Bookmarks.OpenAll.Question", locations.Count), Localizer.Get("Bookmarks.OpenAll"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+
+        var skipped = await explorerWatcher.OpenFolders(locations, !modifiers.HasFlag(ModifierKeys.Shift), windowHandle);
+        if (skipped.Count == 0) return true;
+
+        var list = string.Join("\n", skipped.Take(MaxFoldersWithoutQuestion));
+        if (skipped.Count > MaxFoldersWithoutQuestion) list += "\n…";
+        Application.Current.Dispatcher.Invoke(() => CustomMessageBox.Show(
+            Localizer.Format("Bookmarks.OpenAll.Skipped", list), Constants.AppName, icon: MessageBoxImage.Warning));
+        return true;
+    }
+
     private static bool IsMissing(string location)
     {
         try
@@ -173,6 +197,29 @@ public partial class BookmarkPopup : Window
         CustomMessageBox.Show(owner, Localizer.Format("Bookmarks.Import.Done", count),
             Localizer.Get("Bookmarks.Import"), icon: MessageBoxImage.Information);
         return true;
+    }
+
+    /// <summary>Saves a folder with everything in it to a file, or all bookmarks.</summary>
+    internal static void Export(string folder, Window owner)
+    {
+        var name = folder.Length == 0 ? "Bookmarks" : BookmarkStore.GetFolderName(folder);
+        var dialog = new SaveFileDialog
+        {
+            Title = Localizer.Get("Bookmarks.Export"),
+            FileName = string.Join("_", name.Split(Path.GetInvalidFileNameChars())) + ".json",
+            Filter = $"{Localizer.Get("Dialog.JsonFiles")} (*.json)|*.json|{Localizer.Get("Dialog.AllFiles")}|*.*"
+        };
+        if (dialog.ShowDialog(owner) != true) return;
+
+        if (Store.IsOwnFile(dialog.FileName))
+        {
+            CustomMessageBox.Show(owner, Localizer.Get("Bookmarks.Export.OwnFile"), Localizer.Get("Bookmarks.Export"), icon: MessageBoxImage.Warning);
+            return;
+        }
+
+        var count = Store.Export(dialog.FileName, folder);
+        CustomMessageBox.Show(owner, Localizer.Format("Bookmarks.Export.Done", count),
+            Localizer.Get("Bookmarks.Export"), icon: MessageBoxImage.Information);
     }
 
     /// <summary>The popup closes when it loses the focus, but not to its own dialogs.</summary>
@@ -241,6 +288,17 @@ public partial class BookmarkPopup : Window
     }
 
     private void Item_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) => OpenSelected();
+
+    // Only what the search has found
+    private void OpenGroup_Click(object sender, RoutedEventArgs e)
+    {
+        var group = (CollectionViewGroup)((FrameworkElement)sender).DataContext;
+        var bookmarks = group.Items.Cast<Bookmark>().ToList();
+        var modifiers = Keyboard.Modifiers;
+        CloseWindow();
+        _ = OpenAllAsync(_explorerWatcher, _windowHandle, bookmarks, modifiers);
+    }
+
     private void EditItem_Click(object sender, RoutedEventArgs e) => Edit((Bookmark)((FrameworkElement)sender).DataContext);
     private void DeleteItem_Click(object sender, RoutedEventArgs e) => Delete((Bookmark)((FrameworkElement)sender).DataContext);
     private void DragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();

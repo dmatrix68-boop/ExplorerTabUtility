@@ -150,8 +150,10 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
 - The bookmark manager shows the folders as a tree:
   - Drag bookmarks and folders to move them, several bookmarks at once with CTRL or SHIFT
   - Drag folders from File Explorer to the tree or the list to add them
+  - *Open all* opens all bookmarks of the selected folder in tabs, with SHIFT in a new window. The same button is next to each folder in the search window
   - Double-click or Enter opens a bookmark, F2 edits a bookmark or renames a folder, Del deletes it
-- Bookmarks are stored in `%APPDATA%\ExplorerTabUtility\FolderBookmarks.json`. A copy of this file can be imported on another PC, and so can the bookmarks of the build from [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131) (`Bookmarks.json`)
+- Bookmarks are stored in `%APPDATA%\ExplorerTabUtility\FolderBookmarks.json`
+- The bookmark manager exports the selected folder, or all bookmarks if the top entry is selected. The file can be imported on another PC, and so can the bookmarks of the build from [w4po/ExplorerTabUtility#131](https://github.com/w4po/ExplorerTabUtility/pull/131) (`Bookmarks.json`)
 
 There are no default hotkeys, add them on the shortcuts page.
 </details>
