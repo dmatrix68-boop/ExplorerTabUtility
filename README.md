@@ -148,7 +148,8 @@ Say goodbye to cluttered desktops with multiple Explorer windows! Explorer Tab U
   - Del: Delete it
 - The buttons next to the search box add the current folder, import bookmarks from a file and open the bookmark manager
 - The bookmark manager shows the folders as a tree:
-  - Drag bookmarks and folders to move them, several bookmarks at once with CTRL or SHIFT
+  - Drag bookmarks and folders to move them into a folder or between others, several bookmarks at once with CTRL or SHIFT. ALT + up/down moves them too
+  - *Sort by name* sorts the bookmarks and folders of the selected folder again
   - Drag folders from File Explorer to the tree or the list to add them
   - *Open all* opens all bookmarks of the selected folder in tabs, with SHIFT in a new window. The same button is next to each folder in the search window
   - Double-click or Enter opens a bookmark, F2 edits a bookmark or renames a folder, Del deletes it
