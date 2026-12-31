@@ -11,6 +11,7 @@
         Background="Transparent"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True"
+        DragEnter="Window_DragOver"
         DragOver="Window_DragOver"
         DragLeave="Window_DragLeave"
         Drop="Window_Drop">
@@ -226,6 +227,12 @@
                         Click="BtnDelete_Click">
                     <TextBlock Text="&#xE107;" />
                 </Button>
+                <Button x:Name="BtnSort" Style="{StaticResource ToolButtonStyle}"
+                        ToolTip="{DynamicResource Bookmarks.Sort.ToolTip}"
+                        AutomationProperties.Name="{DynamicResource Bookmarks.Sort}"
+                        Click="BtnSort_Click">
+                    <TextBlock Text="&#xE8CB;" />
+                </Button>
                 <Button x:Name="BtnImport" Style="{StaticResource ToolButtonStyle}"
                         ToolTip="{DynamicResource Bookmarks.Import.ToolTip}"
                         AutomationProperties.Name="{DynamicResource Bookmarks.Import}"
@@ -288,7 +295,7 @@
                          PreviewMouseMove="Pane_PreviewMouseMove">
                     <ListBox.Template>
                         <ControlTemplate TargetType="ListBox">
-                            <ScrollViewer Focusable="False" Background="Transparent"
+                            <ScrollViewer x:Name="ListScroll" Focusable="False" Background="Transparent"
                                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                           Style="{StaticResource CustomScrollViewerStyle}">
                                 <ItemsPresenter />
@@ -304,6 +311,11 @@
                            TextWrapping="Wrap" TextAlignment="Center"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Margin="24" MaxWidth="360" IsHitTestVisible="False" />
+
+                <!-- Shows between which entries the dragged ones will be -->
+                <Canvas x:Name="DropLineArea" Grid.ColumnSpan="3" ClipToBounds="True" IsHitTestVisible="False">
+                    <Rectangle x:Name="DropLine" Height="2" Fill="{DynamicResource TextAccentBrush}" Visibility="Collapsed" />
+                </Canvas>
             </Grid>
 
             <TextBlock Grid.Row="3"

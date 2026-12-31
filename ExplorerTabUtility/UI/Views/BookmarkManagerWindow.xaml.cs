@@ -125,6 +125,7 @@ public partial class BookmarkManagerWindow : Window
         BtnEdit.IsEnabled = count == 1 || (count == 0 && _folder.Length > 0);
         BtnDelete.IsEnabled = count > 0 || _folder.Length > 0;
         BtnOpenAll.IsEnabled = BookmarkList.Items.Count > 0 && !_isOpening;
+        BtnSort.IsEnabled = !Store.IsSortedByName(_folder);
         BtnExport.IsEnabled = Store.Items.Count > 0 || Store.GetFolders().Count > 0;
     }
 
@@ -193,13 +194,24 @@ public partial class BookmarkManagerWindow : Window
         if (hadFocus) FocusFolder();
     }
 
-    private void MoveFolder(string folder, string newFolder) => Run(() =>
+    private void MoveFolder(string folder, string newFolder, int? index = null) => Run(() =>
     {
         if (!string.Equals(folder, newFolder, StringComparison.OrdinalIgnoreCase) && Store.FolderExists(newFolder) &&
             !Ask(Localizer.Format("Bookmarks.Merge.Question", newFolder), Localizer.Get("Bookmarks.Merge"))) return;
 
-        Store.MoveFolder(folder, newFolder);
+        Store.MoveFolder(folder, newFolder, index);
         SelectFolder(newFolder);
+    });
+
+    private void MoveBookmarksBy(int step) => Run(() =>
+    {
+        var moved = Store.MoveBy(SelectedBookmarks, step);
+        if (moved.Count == 0) return;
+
+        // The new items need the focus. First, because it selects only this one.
+        BookmarkList.UpdateLayout();
+        (BookmarkList.ItemContainerGenerator.ContainerFromItem(moved[0]) as ListBoxItem)?.Focus();
+        SelectBookmarks(moved);
     });
 
     private void DeleteFolder() => Run(() =>
@@ -279,6 +291,11 @@ public partial class BookmarkManagerWindow : Window
 
     private void BtnOpenAll_Click(object sender, RoutedEventArgs e) => _ = OpenAllAsync(Store.GetBookmarks(_folder));
 
+    private void BtnSort_Click(object sender, RoutedEventArgs e) => Run(() =>
+    {
+        if (Ask(Localizer.Format("Bookmarks.Sort.Question", SelectedNode.Name), Localizer.Get("Bookmarks.Sort"))) Store.SortByName(_folder);
+    });
+
     private void BtnImport_Click(object sender, RoutedEventArgs e) => Run(() => BookmarkPopup.Import(this));
 
     private void BtnExport_Click(object sender, RoutedEventArgs e) => Run(() => BookmarkPopup.Export(_folder, this));
@@ -303,7 +320,8 @@ public partial class BookmarkManagerWindow : Window
     {
         if (e.OriginalSource is TextBox) return;
 
-        if (e.Key == Key.F2 && _folder.Length > 0) SelectedNode.IsEditing = true;
+        if (GetMoveStep(e) is { } step) Run(() => Store.MoveFolderBy(_folder, step));
+        else if (e.Key == Key.F2 && _folder.Length > 0) SelectedNode.IsEditing = true;
         else if (e.Key == Key.Delete) DeleteFolder();
         else return;
         e.Handled = true;
@@ -311,12 +329,21 @@ public partial class BookmarkManagerWindow : Window
 
     private void BookmarkList_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F2) EditBookmark();
+        if (GetMoveStep(e) is { } step) MoveBookmarksBy(step);
+        else if (e.Key == Key.F2) EditBookmark();
         else if (e.Key == Key.Delete) DeleteBookmarks();
         else if (e.Key == Key.Enter) OpenBookmarks();
         else return;
         e.Handled = true;
     }
+
+    /// <returns>-1 for Alt+Up, 1 for Alt+Down</returns>
+    private static int? GetMoveStep(KeyEventArgs e) => Keyboard.Modifiers != ModifierKeys.Alt ? null : e.SystemKey switch
+    {
+        Key.Up => -1,
+        Key.Down => 1,
+        _ => null
+    };
 
     private void BookmarkItem_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
@@ -414,7 +441,7 @@ public partial class BookmarkManagerWindow : Window
         finally
         {
             _dragged = null;
-            SetDropTarget(null);
+            ShowDropPlace(null);
         }
     }
 
@@ -425,63 +452,130 @@ public partial class BookmarkManagerWindow : Window
         _selectOnMouseUp = null;
     }
 
+    // Also when the mouse enters another element, otherwise the line would flicker
     private void Window_DragOver(object sender, DragEventArgs e)
     {
-        var node = FindParent<TreeViewItem>(e.OriginalSource as DependencyObject)?.DataContext as BookmarkFolderNode;
-        e.Effects = GetEffect(e, node?.Path ?? GetListFolder(e));
+        var place = GetDropPlace(e);
+        e.Effects = GetEffect(e, place);
         e.Handled = true;
 
-        SetDropTarget(e.Effects == DragDropEffects.None ? null : node);
-        if (node is { IsExpanded: false }) ExpandAfterDelay(node);
+        ShowDropPlace(e.Effects == DragDropEffects.None ? null : place);
+        if (place?.Node is { IsExpanded: false } node) ExpandAfterDelay(node);
         ScrollAtEdge(e);
     }
 
-    private void Window_DragLeave(object sender, DragEventArgs e) => SetDropTarget(null);
+    private void Window_DragLeave(object sender, DragEventArgs e) => ShowDropPlace(null);
 
     private void Window_Drop(object sender, DragEventArgs e)
     {
-        var folder = (FindParent<TreeViewItem>(e.OriginalSource as DependencyObject)?.DataContext as BookmarkFolderNode)?.Path ?? GetListFolder(e);
-        e.Effects = GetEffect(e, folder);
+        var place = GetDropPlace(e);
+        e.Effects = GetEffect(e, place);
         e.Handled = true;
-        SetDropTarget(null);
-        if (folder == null || e.Effects == DragDropEffects.None) return;
+        ShowDropPlace(null);
+        if (place == null || e.Effects == DragDropEffects.None) return;
 
         // Later, the source of the drag waits until this method returns
         var dragged = _dragged;
         var files = dragged == null ? e.Data.GetData(DataFormats.FileDrop) as string[] : null;
         Dispatcher.BeginInvoke(() =>
         {
-            if (dragged is BookmarkFolderNode node) MoveFolder(node.Path, BookmarkStore.Combine(folder, node.Name));
-            else if (dragged is List<Bookmark> bookmarks) Run(() => Store.Move(bookmarks, folder));
-            else if (files != null) AddFolders(files, folder);
+            if (dragged is BookmarkFolderNode node) MoveFolder(node.Path, BookmarkStore.Combine(place.Folder, node.Name), place.Index);
+            else if (dragged is List<Bookmark> bookmarks) Run(() => SelectBookmarks(Store.Move(bookmarks, place.Folder, place.Index)));
+            else if (files != null) AddFolders(files, place.Folder, place.Index);
         });
     }
 
-    /// <returns>The shown folder if the mouse is over the bookmarks</returns>
-    private string? GetListFolder(DragEventArgs e)
+    /// <param name="folder">Folder that gets the dragged items</param>
+    /// <param name="index">Position among the entries that are not dragged, by default at the end</param>
+    /// <param name="node">Set to highlight the folder instead of a position</param>
+    /// <param name="line">Where to show the position, relative to <see cref="DropLineArea"/></param>
+    private sealed class DropPlace(string folder, int? index = null, BookmarkFolderNode? node = null, Rect? line = null)
     {
-        var position = e.GetPosition(BookmarkList);
-        return new Rect(BookmarkList.RenderSize).Contains(position) ? _folder : null;
+        public string Folder { get; } = folder;
+        public int? Index { get; } = index;
+        public BookmarkFolderNode? Node { get; } = node;
+        public Rect? Line { get; } = line;
     }
 
-    private DragDropEffects GetEffect(DragEventArgs e, string? folder)
+    private DropPlace? GetDropPlace(DragEventArgs e)
     {
-        if (folder == null) return DragDropEffects.None;
+        var source = e.OriginalSource as DependencyObject;
+        if (FindParent<TreeViewItem>(source) is { DataContext: BookmarkFolderNode node } treeItem) return GetTreePlace(e, treeItem, node);
+        if (!new Rect(BookmarkList.RenderSize).Contains(e.GetPosition(BookmarkList))) return null;
 
-        var canMove = _dragged switch
+        // Folders are not shown in the list
+        return _dragged is BookmarkFolderNode ? new DropPlace(_folder) : GetListPlace(e, FindParent<ListBoxItem>(source));
+    }
+
+    private DropPlace GetTreePlace(DragEventArgs e, TreeViewItem item, BookmarkFolderNode node)
+    {
+        // At the edges folders get between others, everything else gets into the folder
+        if (_dragged is not BookmarkFolderNode dragged || node.Path.Length == 0 ||
+            item.Template.FindName("Border", item) is not FrameworkElement header) return new DropPlace(node.Path, node: node);
+
+        var y = e.GetPosition(header).Y;
+        var isBefore = y < header.ActualHeight / 4;
+        if (!isBefore && y <= header.ActualHeight * 3 / 4) return new DropPlace(node.Path, node: node);
+
+        var line = GetLine(header, isBefore);
+        if (!isBefore && node is { IsExpanded: true, Children.Count: > 0 }) return new DropPlace(node.Path, 0, line: line);
+
+        var parent = BookmarkStore.GetParentFolder(node.Path);
+        var index = Store.GetSubfolders(parent).Where(f => f != dragged.Path).TakeWhile(f => f != node.Path).Count();
+        return new DropPlace(parent, isBefore || node == dragged ? index : index + 1, line: line);
+    }
+
+    private DropPlace GetListPlace(DragEventArgs e, ListBoxItem? item)
+    {
+        var bookmarks = BookmarkList.Items.Cast<Bookmark>().ToList();
+        var index = bookmarks.Count;
+        Rect? line = null;
+
+        // Below the last one counts as after it
+        var isBefore = item != null && e.GetPosition(item).Y < item.ActualHeight / 2;
+        if (item != null) index = bookmarks.IndexOf((Bookmark)item.DataContext) + (isBefore ? 0 : 1);
+        else if (index > 0) item = BookmarkList.ItemContainerGenerator.ContainerFromIndex(index - 1) as ListBoxItem;
+        if (item != null) line = GetLine(item, isBefore);
+
+        var dragged = _dragged as List<Bookmark>;
+        return new DropPlace(_folder, bookmarks.Take(index).Count(b => dragged?.Contains(b) != true), line: line);
+    }
+
+    private Rect GetLine(FrameworkElement element, bool isBefore) =>
+        new(element.TranslatePoint(new Point(0, isBefore ? 0 : element.ActualHeight), DropLineArea), new Size(element.ActualWidth, 0));
+
+    private DragDropEffects GetEffect(DragEventArgs e, DropPlace? place)
+    {
+        if (place == null) return DragDropEffects.None;
+
+        if (_dragged != null)
         {
-            BookmarkFolderNode node => !BookmarkStore.IsWithin(folder, node.Path) && BookmarkStore.GetParentFolder(node.Path) != folder,
-            List<Bookmark> bookmarks => bookmarks.Any(b => b.Folder != folder),
-            _ => false
-        };
-        if (_dragged != null) return canMove ? DragDropEffects.Move : DragDropEffects.None;
+            var canMove = _dragged is BookmarkFolderNode node ? CanMove(node, place) : CanMove((List<Bookmark>)_dragged, place);
+            return canMove ? DragDropEffects.Move : DragDropEffects.None;
+        }
 
         // Folders from File Explorer. Never "Move", it would delete them.
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return DragDropEffects.None;
         return e.AllowedEffects.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : e.AllowedEffects & DragDropEffects.Copy;
     }
 
-    private void AddFolders(string[] paths, string folder) => Run(() =>
+    private static bool CanMove(BookmarkFolderNode node, DropPlace place)
+    {
+        if (BookmarkStore.IsWithin(place.Folder, node.Path)) return false;
+        if (BookmarkStore.GetParentFolder(node.Path) != place.Folder) return true;
+        return place.Index != null && place.Index != Store.GetSubfolders(place.Folder).ToList().IndexOf(node.Path);
+    }
+
+    private static bool CanMove(List<Bookmark> bookmarks, DropPlace place)
+    {
+        if (bookmarks.Any(b => b.Folder != place.Folder)) return true;
+        if (place.Index is not { } index) return false;
+
+        // Not if they are next to each other at this position already
+        return !Store.GetBookmarks(place.Folder).Skip(index).Take(bookmarks.Count).All(bookmarks.Contains);
+    }
+
+    private void AddFolders(string[] paths, string folder, int? index) => Run(() =>
     {
         var bookmarks = paths.Where(Directory.Exists).Select(path =>
         {
@@ -495,11 +589,22 @@ public partial class BookmarkManagerWindow : Window
             return;
         }
 
-        Store.Add(bookmarks);
+        Store.Add(bookmarks, index);
         SelectFolder(folder);
         SelectBookmarks(Store.Items.Where(b => bookmarks.Any(n => string.Equals(n.Location, b.Location, StringComparison.OrdinalIgnoreCase))));
         Activate();
     });
+
+    private void ShowDropPlace(DropPlace? place)
+    {
+        SetDropTarget(place?.Node);
+        DropLine.Visibility = place?.Line == null ? Visibility.Collapsed : Visibility.Visible;
+        if (place?.Line is not { } line) return;
+
+        DropLine.Width = line.Width;
+        Canvas.SetLeft(DropLine, line.X);
+        Canvas.SetTop(DropLine, line.Y - DropLine.Height / 2);
+    }
 
     private void SetDropTarget(BookmarkFolderNode? node)
     {
@@ -516,7 +621,13 @@ public partial class BookmarkManagerWindow : Window
 
     private void ScrollAtEdge(DragEventArgs e)
     {
-        if (FolderTree.Template.FindName("FolderScroll", FolderTree) is not ScrollViewer viewer) return;
+        ScrollAtEdge(FolderTree.Template.FindName("FolderScroll", FolderTree) as ScrollViewer, e);
+        ScrollAtEdge(BookmarkList.Template.FindName("ListScroll", BookmarkList) as ScrollViewer, e);
+    }
+
+    private static void ScrollAtEdge(ScrollViewer? viewer, DragEventArgs e)
+    {
+        if (viewer == null) return;
 
         const int edge = 20;
         var position = e.GetPosition(viewer);

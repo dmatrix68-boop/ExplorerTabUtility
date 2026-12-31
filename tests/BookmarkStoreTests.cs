@@ -53,12 +53,13 @@ static class BookmarkStoreTests
         Check(store.Search("nothing").Count == 0 && store.FindByLocation(@"c:\work\") == work, "search without match, location ignores case");
 
         var renamed = store.Save(new Bookmark("Job", work.Location, "OFFICE"), work);
-        Check(store.Items.Count == 3 && store.Items[0] == renamed && renamed.Folder == "Office", "editing replaces the bookmark");
+        Check(store.Items.Count == 3 && store.Items.Last() == renamed && renamed.Folder == "Office" && !store.Items.Contains(work), "editing replaces the bookmark");
         store.Delete(renamed);
         Check(new BookmarkStore(path).Items.Count == 2, "deleting is saved");
 
         CheckFolders(path + ".folders");
         CheckExport(path + ".export");
+        CheckOrder(path + ".order");
 
         // Import
         var imported = BookmarkStore.Parse(ExportedTree);
@@ -97,7 +98,7 @@ static class BookmarkStoreTests
         }
         store.Save(new Bookmark("Seven", @"C:\Seven"));
         Check(new BookmarkStore(path).Items.Count == 7, "saving works again afterwards");
-        Console.WriteLine("PASS: bookmark storage, search, import, export and recovery");
+        Console.WriteLine("PASS: bookmark storage, search, order, import, export and recovery");
     }
 
     private static void CheckFolders(string path)
@@ -108,20 +109,20 @@ static class BookmarkStoreTests
         var store = new BookmarkStore(path);
         var changes = 0;
         store.Changed += () => changes++;
-        var one = store.Items[0];
+        var one = store.Items.Single(b => b.Name == "One");
 
         store.AddFolder("C / D");
         Check(Folders() == "A|A/B|C|C/D" && changes == 1, "empty folder is saved");
-        Check(store.Move([one], "c/d").Single().Folder == "C/D" && Folders() == "A|A/B|C|C/D", "moving keeps the empty folder");
+        Check(store.Move([one], "c/d").Single().Folder == "C/D" && Folders() == "A|A/B|C|C/D" && FolderOfOne() == "C/D", "moving keeps the empty folder");
         store.MoveFolder("C/D", "A/D");
-        Check(Folders() == "A|A/B|A/D|C" && store.Items[0].Folder == "A/D", "folder is moved with its bookmarks");
+        Check(Folders() == "A|A/B|A/D|C" && FolderOfOne() == "A/D", "folder is moved with its bookmarks");
         store.MoveFolder("A", "a");
-        Check(Folders() == "a|a/B|a/D|C" && store.Items[0].Folder == "a/D", "only the case is changed");
+        Check(Folders() == "a|a/B|a/D|C" && FolderOfOne() == "a/D", "only the case is changed");
         store.MoveFolder("a/D", "C");
-        Check(Folders() == "a|a/B|C" && store.Items[0].Folder == "C", "folders are merged");
+        Check(Folders() == "a|a/B|C" && FolderOfOne() == "C", "folders are merged");
         store.AddFolder("Ab");
         store.DeleteFolder("a");
-        Check(Folders() == "Ab|C" && store.Items.Count == 2, "similar names are not deleted");
+        Check(Folders() == "C|Ab" && store.Items.Count == 2, "similar names are not deleted");
         CheckThrows<ArgumentException>(() => store.MoveFolder("C", "C/X"), "folder cannot be moved into itself");
         CheckThrows<ArgumentException>(() => store.MoveFolder("C", ""), "folder needs a name");
         store.DeleteFolder("C");
@@ -130,9 +131,85 @@ static class BookmarkStoreTests
         store.Delete(store.Items);
         Check(Folders() == "Ab|New" && BookmarkStore.Combine("New", @"a/b\c") == "New/a-b-c", "folders outlive their bookmarks");
 
+        string FolderOfOne() => store.Items.Single(b => b.Name == "One").Folder;
+
         string Folders()
         {
             Check(new BookmarkStore(path).GetFolders().SequenceEqual(store.GetFolders()), "folders are read again");
+            return string.Join("|", store.GetFolders());
+        }
+    }
+
+    private static void CheckOrder(string path)
+    {
+        // Files of versions without an own order were shown sorted by name
+        File.WriteAllText(path, """
+            {"Bookmarks":[{"Name":"c","Location":"3","Folder":""},{"Name":"A","Location":"1","Folder":""},{"Name":"b","Location":"2","Folder":""},
+             {"Name":"y","Location":"5","Folder":"M"},{"Name":"x","Location":"4","Folder":"M"}],"Folders":["Z","M","M/2","M/1","A"]}
+            """);
+        var store = new BookmarkStore(path);
+        Check(Order() == "Abc" && Order("M") == "xy" && Folders() == "A|M|M/1|M/2|Z", "old file is sorted by name");
+        Check(store.IsSortedByName("") && store.IsSortedByName("M"), "old file counts as sorted");
+
+        var changes = 0;
+        store.Changed += () => changes++;
+        Check(store.Move([Get("c")], "", 0).Single().Name == "c" && Saved() == "cAb" && !store.IsSortedByName(""), "bookmark is moved to the top and saved");
+        store.Move([Get("b"), Get("c")], "", 1);
+        Check(Saved() == "Acb", "several keep their order");
+        changes = 0;
+        store.Move([Get("c")], "", 1);
+        store.MoveBy([Get("A")], -1);
+        store.MoveBy([Get("b")], 1);
+        store.MoveFolderBy("A", -1);
+        store.MoveFolderBy("Z", 1);
+        Check(changes == 0 && Saved() == "Acb", "nothing is saved without a change");
+        store.MoveBy([Get("A")], 1);
+        Check(Saved() == "cAb", "down");
+        Check(store.MoveBy([Get("b"), Get("A")], -1).Count == 2 && Saved() == "Abc", "two up");
+        store.Save(new Bookmark("0", "0"));
+        store.Save(new Bookmark("B", "2"), Get("b"));
+        Check(Saved() == "ABc0", "new bookmarks are last, edited ones keep their position");
+        Check(store.Move([Get("x")], "", 2).Single().Folder == "" && Saved() == "ABxc0" && Saved("M") == "y", "into another folder at a position");
+        Check(store.Add([new Bookmark("n", "n"), new Bookmark("dup", "2"), new Bookmark("m", "m")], 1) == 2 && Saved() == "AnmBxc0", "added at a position");
+        store.Move([Get("n"), Get("m"), Get("x"), Get("y")], "M");
+        Check(Saved("M") == "nmxy" || Saved("M") == "ynmx", "moved to the end");
+
+        store.MoveFolder("Z", "Z", 0);
+        Check(Folders() == "Z|A|M|M/1|M/2", "folder is moved within its parent");
+        store.MoveFolderBy("M", -1);
+        Check(Folders() == "Z|M|M/1|M/2|A", "folder is moved up with its subfolders");
+        store.MoveFolder("M", "Renamed");
+        Check(Folders() == "Z|Renamed|Renamed/1|Renamed/2|A" && store.GetBookmarks("Renamed").Count == 4, "renamed folder keeps its position");
+        store.MoveFolder("A", "Renamed/A", 1);
+        Check(Folders() == "Z|Renamed|Renamed/1|Renamed/A|Renamed/2", "into another folder at a position");
+        store.MoveFolder("Z", "Renamed/2/Z");
+        Check(Folders() == "Renamed|Renamed/1|Renamed/A|Renamed/2|Renamed/2/Z", "moving into a later folder does not change the others");
+        store.MoveFolder("Renamed/2/Z", "Z", 0);
+        store.MoveFolder("Renamed/A", "z", 0);
+        Check(Folders() == "Z|Renamed|Renamed/1|Renamed/2", "merged folder keeps its position");
+        store.MoveFolder("Renamed/1", "1");
+        store.AddFolder("B");
+        Check(Folders() == "Z|Renamed|Renamed/2|1|B" && string.Join("|", store.Search("").Select(b => b.Folder).Distinct()) == "|Renamed", "new folders are last");
+
+        var file = path + ".export.json";
+        store.Export(file);
+        var other = new BookmarkStore(path + ".imported");
+        other.Import(File.ReadAllText(file));
+        Check(string.Join("|", other.GetFolders()) == Folders() && other.Items.Select(b => b.Name).SequenceEqual(store.Items.Select(b => b.Name)), "export and import keep the order");
+
+        store.SortByName("");
+        Check(Folders() == "1|B|Renamed|Renamed/2|Z" && Saved() == "0ABc" && store.IsSortedByName(""), "sorted by name");
+
+        Bookmark Get(string name) => store.Items.Single(b => b.Name == name);
+        string Order(string folder = "") => string.Concat(store.GetBookmarks(folder).Select(b => b.Name));
+        string Saved(string folder = "")
+        {
+            Check(string.Concat(new BookmarkStore(path).GetBookmarks(folder).Select(b => b.Name)) == Order(folder), "order is read again");
+            return Order(folder);
+        }
+        string Folders()
+        {
+            Check(new BookmarkStore(path).GetFolders().SequenceEqual(store.GetFolders()), "folder order is read again");
             return string.Join("|", store.GetFolders());
         }
     }
@@ -146,12 +223,12 @@ static class BookmarkStoreTests
         store.Save(new Bookmark("Other", @"C:\O", "Workshop"));
         store.Save(new Bookmark("Top", @"C:\T"));
         store.AddFolder("Work/Empty");
-        Check(string.Join("|", store.GetBookmarks("work").Select(b => b.Name)) == "Ärger 书签|Zeta" && store.GetBookmarks("").Single().Name == "Top",
+        Check(string.Join("|", store.GetBookmarks("work").Select(b => b.Name)) == "Zeta|Ärger 书签" && store.GetBookmarks("").Single().Name == "Top",
             "bookmarks directly in a folder");
 
         var file = path + ".all.json";
-        Check(store.Export(file) == 5 && ImportNew(file, 5) == "Work|Work/Empty|Work/Sub|Workshop", "everything is exported");
-        Check(store.Export(file, "Work") == 3 && ImportNew(file, 3) == "Work|Work/Empty|Work/Sub", "folder is exported with its subfolders, the file is replaced");
+        Check(store.Export(file) == 5 && ImportNew(file, 5) == "Work|Work/Sub|Work/Empty|Workshop", "everything is exported");
+        Check(store.Export(file, "Work") == 3 && ImportNew(file, 3) == "Work|Work/Sub|Work/Empty", "folder is exported with its subfolders, the file is replaced");
         Check(store.Export(file, "Work/Empty") == 0 && ImportNew(file, 0) == "Work|Work/Empty", "empty folder is exported");
         Check(store.Import(File.ReadAllText(file)) == 0, "own export adds nothing");
 
